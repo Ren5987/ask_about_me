@@ -1,0 +1,12 @@
+langgraph 
+langchain 
+langchain-groq 
+ipykernel
+langchain-chroma 
+langchain-huggingface 
+langchain-community 
+langchain-text-splitters
+sentence-transformers 
+pypdf 
+fastapi 
+uvicorn
