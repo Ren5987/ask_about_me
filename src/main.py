@@ -11,7 +11,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_core.embeddings import Embeddings
+from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
 from langchain_chroma import Chroma
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
@@ -63,7 +64,19 @@ log.info("Chroma database folder: %s", CHROMA_DIR)
 # ---------------------------------------------------------------
 # Models and vector store
 # ---------------------------------------------------------------
-embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+class OnnxEmbeddings(Embeddings):
+    def __init__(self):
+        self.fn = ONNXMiniLM_L6_V2()
+
+    def embed_documents(self, texts):
+        return [[float(x) for x in v] for v in self.fn(texts)]
+
+    def embed_query(self, text):
+        return self.embed_documents([text])[0]
+
+
+embeddings = OnnxEmbeddings()
+
 vectorstore = Chroma(
     collection_name=COLLECTION,
     embedding_function=embeddings,
@@ -250,4 +263,4 @@ def chat(q: Query, request: Request):
         )
     except Exception as e:
         log.exception("RAG pipeline failed")
-        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {str(e)[:300]}")
+        raise HTTPException(status_code=500, detail="Assistant error")
